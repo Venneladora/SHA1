@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>SHA-1 Digest Generator</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: linear-gradient(135deg, #74ebd5, #ACB6E5);
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    .container {
+      background: #fff;
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0 8px 16px rgba(0,0,0,0.2);
+      text-align: center;
+      width: 350px;
+    }
+    h2 {
+      margin-bottom: 20px;
+      color: #333;
+    }
+    input {
+      width: 90%;
+      padding: 10px;
+      font-size: 16px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      margin-bottom: 15px;
+    }
+    button {
+      padding: 10px 20px;
+      font-size: 16px;
+      border: none;
+      border-radius: 8px;
+      background: #4CAF50;
+      color: white;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+    button:hover {
+      background: #45a049;
+    }
+    #out {
+      margin-top: 20px;
+      font-weight: bold;
+      font-family: monospace;
+      word-wrap: break-word;
+      color: #222;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>SHA-1 Digest Generator</h2>
+    <input type="text" id="msg" placeholder="Enter your message here">
+    <br>
+    <button onclick="runSHA1()">Get SHA-1</button>
+    <p id="out"></p>
+  </div>
+
+<script>
+// Rotate left
+function ROTL(n, s) { return (n << s) | (n >>> (32 - s)); }
+
+function sha1(message) {
+  let msg = new TextEncoder().encode(message);
+  let ml = msg.length * 8;
+
+  let withOne = new Uint8Array([...msg, 0x80]);
+  let zeroPadLen = (56 - (withOne.length % 64) + 64) % 64;
+  let padded = new Uint8Array([...withOne, ...new Uint8Array(zeroPadLen + 8)]);
+
+  let dv = new DataView(padded.buffer);
+  dv.setUint32(padded.length - 4, ml, false);
+
+  let H0 = 0x67452301, H1 = 0xEFCDAB89, H2 = 0x98BADCFE, H3 = 0x10325476, H4 = 0xC3D2E1F0;
+
+  for (let i = 0; i < padded.length; i += 64) {
+    let W = new Uint32Array(80);
+    let block = new DataView(padded.buffer, i, 64);
+    for (let t = 0; t < 16; t++) W[t] = block.getUint32(t * 4, false);
+    for (let t = 16; t < 80; t++) W[t] = ROTL(W[t-3] ^ W[t-8] ^ W[t-14] ^ W[t-16], 1);
+
+    let A = H0, B = H1, C = H2, D = H3, E = H4;
+    for (let t = 0; t < 80; t++) {
+      let f, K;
+      if (t < 20) { f = (B & C) | (~B & D); K = 0x5A827999; }
+      else if (t < 40) { f = B ^ C ^ D; K = 0x6ED9EBA1; }
+      else if (t < 60) { f = (B & C) | (B & D) | (C & D); K = 0x8F1BBCDC; }
+      else { f = B ^ C ^ D; K = 0xCA62C1D6; }
+
+      let temp = (ROTL(A, 5) + f + E + W[t] + K) >>> 0;
+      E = D; D = C; C = ROTL(B, 30) >>> 0; B = A; A = temp;
+    }
+    H0 = (H0 + A) >>> 0; H1 = (H1 + B) >>> 0; H2 = (H2 + C) >>> 0; H3 = (H3 + D) >>> 0; H4 = (H4 + E) >>> 0;
+  }
+
+  return [H0,H1,H2,H3,H4].map(h => ('00000000' + h.toString(16)).slice(-8)).join('');
+}
+
+function runSHA1() {
+  let input = document.getElementById("msg").value;
+  document.getElementById("out").textContent = sha1(input);
+}
+</script>
+</body>
+</html>
